@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Horario de Vacaciones</title>
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+            min-height: calc(100vh - 20px);
+        }
+
+        .header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px 15px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .status-bar {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8em;
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 15px;
+            height: 25px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            height: 100%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 10px;
+        }
+
+        .controls {
+            padding: 15px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .day-tabs {
+            display: flex;
+            overflow-x: auto;
+            background: white;
+            padding: 10px 15px 0;
+            gap: 5px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .day-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .day-tab {
+            padding: 10px 15px;
+            border-radius: 20px;
+            background: #f8f9fa;
+            border: 2px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .day-tab.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .day-content {
+            padding: 20px 15px;
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .day-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .time-slot {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            transition: all 0.3s ease;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            touch-action: manipulation;
+        }
+
+        .time-slot:active {
+            transform: scale(0.98);
+        }
+
+        .time-slot.completed {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .time-slot.completed .activity-text {
+            text-decoration: line-through;
+            opacity: 0.8;
+        }
+
+        .time {
+            font-weight: 700;
+            color: #667eea;
+            min-width: 85px;
+            font-size: 0.8em;
+            line-height: 1.2;
+            flex-shrink: 0;
+        }
+
+        .completed .time {
+            color: white;
+        }
+
+        .activity {
+            flex: 1;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            margin-top: 2px;
+            touch-action: manipulation;
+        }
+
+        .checkbox:active {
+            transform: scale(1.1);
+        }
+
+        .checkbox.checked {
+            background: #28a745;
+            border-color: #28a745;
+            position: relative;
+        }
+
+        .checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .activity-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .activity-text {
+            cursor: pointer;
+            font-size: 0.9em;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .activity-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 11px;
+            border-radius: 15px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+        }
+
+        .btn-small:active {
+            transform: scale(0.9);
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 400px;
+            margin: auto;
+            margin-top: 50px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal h3 {
+            margin-bottom: 20px;
+            color: #667eea;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+
+        .floating-add {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 50;
+            touch-action: manipulation;
+        }
+
+        .floating-add:active {
+            transform: scale(0.9);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            font-size: 14px;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Mejoras para iOS */
+        @supports (-webkit-touch-callout: none) {
+            .container {
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            input, select, button {
+                -webkit-appearance: none;
+                border-radius: 10px;
+            }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .time {
+                min-width: 70px;
+                font-size: 0.75em;
+            }
+            
+            .time-slot {
+                padding: 12px;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .activity {
+                width: 100%;
+                margin-top: 8px;
+            }
+            
+            .btn {
+                font-size: 12px;
+                padding: 10px 14px;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .day-content {
+                max-height: calc(100vh - 200px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗓️ Mi Horario de Vacaciones</h1>
+            <p>Organiza tu tiempo y marca tus logros</p>
+            
+            <div class="status-bar">
+                <div class="sync-status">
+                    <div class="sync-indicator"></div>
+                    <span id="syncStatus">Sincronizado</span>
+                </div>
+                <div id="lastSync">Actualizado ahora</div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar">0%</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="resetDay()">🔄 Reiniciar Día</button>
+            <button class="btn btn-secondary" onclick="exportData()">💾 Exportar</button>
+            <button class="btn btn-secondary" onclick="importData()">📥 Importar</button>
+        </div>
+
+        <div class="day-tabs" id="dayTabs">
+            <!-- Tabs se generan aquí -->
+        </div>
+
+        <div class="day-content" id="dayContent">
+            <!-- Contenido del día actual -->
+        </div>
+    </div>
+
+    <button class="floating-add" onclick="showAddModal()">+</button>
+
+    <!-- Modal para agregar/editar actividades -->
+    <div class="modal" id="activityModal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Agregar Nueva Actividad</h3>
+            <form id="activityForm">
+                <div class="form-group">
+                    <label>Día:</label>
+                    <select id="daySelect">
+                        <option value="lunes">Lunes</option>
+                        <option value="martes">Martes</option>
+                        <option value="miercoles">Miércoles</option>
+                        <option value="jueves">Jueves</option>
+                        <option value="viernes">Viernes</option>
+                        <option value="sabado">Sábado</option>
+                        <option value="domingo">Domingo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Hora:</label>
+                    <input type="text" id="timeInput" placeholder="Ej: 8:00 - 9:00" required>
+                </div>
+                <div class="form-group">
+                    <label>Actividad:</label>
+                    <input type="text" id="activityInput" placeholder="Describe la actividad" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Input invisible para importar -->
+    <input type="file" id="fileInput" accept=".json" style="display: none;">
+
+    <!-- Toast para notificaciones -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Base de datos IndexedDB
+        class ScheduleDB {
+            constructor() {
+                this.dbName = 'ScheduleVacacionesDB';
+                this.dbVersion = 1;
+                this.db = null;
+            }
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, this.dbVersion);
+                    
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => {
+                        this.db = request.result;
+                        resolve(this.db);
+                    };
+                    
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        if (!db.objectStoreNames.contains('schedule')) {
+                            db.createObjectStore('schedule', { keyPath: 'id' });
+                        }
+                        if (!db.objectStoreNames.contains('settings')) {
+                            db.createObjectStore('settings', { keyPath: 'key' });
+                        }
+                    };
+                });
+            }
+
+            async saveSchedule(scheduleData) {
+                const transaction = this.db.transaction(['schedule'], 'readwrite');
+                const store = transaction.objectStore('schedule');
+                await store.put({ id: 'main', data: scheduleData, timestamp: Date.now() });
+                this.updateSyncStatus();
+            }
+
+            async loadSchedule() {
+                const transaction = this.db.transaction(['schedule'], 'readonly');
+                const store = transaction.objectStore('schedule');
+                const request = store.get('main');
+                
+                return new Promise((resolve) => {
+                    request.onsuccess = () => {
+                        const result = request.result;
+                        if (result && result.data) {
+                            document.getElementById('lastSync').textContent = 
+                                'Actualizado: ' + new Date(result.timestamp).toLocaleTimeString();
+                            resolve(result.data);
+                        } else {
+                            resolve(null);
+                        }
+                    };
+                    request.onerror = () => resolve(null);
+                });
+            }
+
+            updateSyncStatus() {
+                document.getElementById('syncStatus').textContent = 'Sincronizado';
+                document.getElementById('lastSync').textContent = 'Actualizado: ' + new Date().toLocaleTimeString();
+            }
+        }
+
+        // Datos iniciales del horario
+        const initialScheduleData = {
+            'lunes': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Lectura o repaso de apuntes', completed: false },
+                { time: '10:30 – 11:30', activity: 'Ensayo de guitarra (30 min) + lectura (30 min)', completed: false },
+                { time: '11:30 – 12:30', activity: 'Ayuda en casa / tareas pendientes', completed: false },
+                { time: '12:30 – 13:30', activity: 'Preparar y almorzar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Tiempo libre / tareas personales / repaso', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:30', activity: 'Gimnasio', completed: false },
+                { time: '17:30 – 18:00', activity: 'Ducha y merienda', completed: false },
+                { time: '18:00 – 19:00', activity: 'Quehaceres del hogar', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:00', activity: 'Tiempo libre / descanso', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'martes': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Lectura o repaso de apuntes', completed: false },
+                { time: '10:30 – 11:30', activity: 'Ensayo de guitarra (30 min) + lectura (30 min)', completed: false },
+                { time: '11:30 – 12:30', activity: 'Ayuda en casa / tareas pendientes', completed: false },
+                { time: '12:30 – 13:30', activity: 'Preparar y almorzar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Tiempo libre / tareas personales / repaso', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:30', activity: 'Gimnasio', completed: false },
+                { time: '17:30 – 18:00', activity: 'Ducha y merienda', completed: false },
+                { time: '18:00 – 19:00', activity: 'Quehaceres del hogar', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:00', activity: 'Reunión iglesia ⛪', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'miercoles': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Lectura o repaso de apuntes', completed: false },
+                { time: '10:30 – 11:30', activity: 'Ensayo de guitarra (30 min) + lectura (30 min)', completed: false },
+                { time: '11:30 – 12:30', activity: 'Ayuda en casa / tareas pendientes', completed: false },
+                { time: '12:30 – 13:30', activity: 'Preparar y almorzar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Tiempo libre / tareas personales / repaso', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:30', activity: 'Gimnasio', completed: false },
+                { time: '17:30 – 18:00', activity: 'Ducha y merienda', completed: false },
+                { time: '18:00 – 19:00', activity: 'Quehaceres del hogar', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:00', activity: 'Tiempo libre / descanso', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'jueves': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Lectura o repaso de apuntes', completed: false },
+                { time: '10:30 – 11:30', activity: 'Ensayo de guitarra (30 min) + lectura (30 min)', completed: false },
+                { time: '11:30 – 12:30', activity: 'Ayuda en casa / tareas pendientes', completed: false },
+                { time: '12:30 – 13:30', activity: 'Preparar y almorzar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Tiempo libre / tareas personales / repaso', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:30', activity: 'Gimnasio', completed: false },
+                { time: '17:30 – 18:00', activity: 'Ducha y merienda', completed: false },
+                { time: '18:00 – 19:00', activity: 'Quehaceres del hogar', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:00', activity: 'Reunión iglesia ⛪', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'viernes': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Lectura o repaso de apuntes', completed: false },
+                { time: '10:30 – 11:30', activity: 'Ensayo de guitarra (30 min) + lectura (30 min)', completed: false },
+                { time: '11:30 – 12:30', activity: 'Ayuda en casa / tareas pendientes', completed: false },
+                { time: '12:30 – 13:30', activity: 'Preparar y almorzar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Tiempo libre / tareas personales / repaso', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:00', activity: 'Gimnasio (reducido)', completed: false },
+                { time: '17:00 – 19:00', activity: 'Reunión de ensayo 🎵', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '19:30 – 20:00', activity: 'Ducha y descanso', completed: false },
+                { time: '20:00 – 22:00', activity: 'Tiempo libre', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'sabado': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 7:30', activity: 'Desayuno', completed: false },
+                { time: '7:30 – 9:30', activity: 'Quehaceres del hogar', completed: false },
+                { time: '9:30 – 10:30', activity: 'Actividades varias', completed: false },
+                { time: '10:30 – 11:30', activity: 'Actividades varias', completed: false },
+                { time: '11:30 – 12:30', activity: 'Actividades varias', completed: false },
+                { time: '12:30 – 13:30', activity: 'Almuerzo familiar', completed: false },
+                { time: '13:30 – 15:30', activity: 'Descanso / compras', completed: false },
+                { time: '15:30 – 16:00', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:00 – 17:30', activity: 'Gimnasio', completed: false },
+                { time: '17:30 – 18:00', activity: 'Ducha y merienda', completed: false },
+                { time: '18:00 – 19:00', activity: 'Preparar misa', completed: false },
+                { time: '19:00 – 19:30', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:30', activity: 'Misa 🙏', completed: false },
+                { time: '22:30 – 23:00', activity: 'Aseo personal', completed: false },
+                { time: '23:00 – 6:30', activity: 'Dormir', completed: false }
+            ],
+            'domingo': [
+                { time: '6:30 – 7:00', activity: 'Levantarse y aseo personal', completed: false },
+                { time: '7:00 – 9:00', activity: 'Rezo laudes', completed: false },
+                { time: '9:00 – 10:00', activity: 'Desayuno en familia', completed: false },
+                { time: '10:00 – 11:00', activity: 'Tiempo libre / lectura', completed: false },
+                { time: '11:00 – 12:00', activity: 'Actividades varias', completed: false },
+                { time: '12:00 – 13:00', activity: 'Ayuda en casa', completed: false },
+                { time: '13:00 – 14:00', activity: 'Almuerzo familiar', completed: false },
+                { time: '14:00 – 16:00', activity: 'Descanso / familia', completed: false },
+                { time: '16:00 – 16:30', activity: 'Prepararse para el gym', completed: false },
+                { time: '16:30 – 18:00', activity: 'Gimnasio', completed: false },
+                { time: '18:00 – 18:30', activity: 'Ducha y merienda', completed: false },
+                { time: '18:30 – 19:30', activity: 'Preparar semana', completed: false },
+                { time: '19:30 – 20:00', activity: 'Cena ligera', completed: false },
+                { time: '20:00 – 22:00', activity: 'Tiempo familiar ☀️', completed: false },
+                { time: '22:00 – 22:30', activity: 'Aseo personal', completed: false },
+                { time: '22:30 – 6:30', activity: 'Dormir', completed: false }
+            ]
+        };
+
+        // Variables globales
+        let scheduleData = {};
+        let currentDay = 'lunes';
+        let editingItem = null;
+        let db = new ScheduleDB();
+
+        const dayNames = {
+            'lunes': '📅 Lunes',
+            'martes': '⛪ Martes',
+            'miercoles': '📅 Miércoles',
+            'jueves': '⛪ Jueves',
+            'viernes': '🎵 Viernes',
+            'sabado': '🙏 Sábado',
+            'domingo': '☀️ Domingo'
+        };
+
+        // Inicializar aplicación
+        async function initApp() {
+            await db.init();
+            
+            // Cargar datos guardados o usar datos iniciales
+            const savedData = await db.loadSchedule();
+            scheduleData = savedData || initialScheduleData;
+            
+            // Si no hay datos guardados, guardar los iniciales
+            if (!savedData) {
+                await db.saveSchedule(scheduleData);
+            }
+            
+            // Detectar día actual
+            const today = new Date().getDay();
+            const dayOrder = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+            currentDay = dayOrder[today];
+            
+            renderTabs();
+            renderCurrentDay();
+            updateProgress();
+            
+            showToast('¡Horario cargado correctamente!');
+        }
+
+        // Renderizar tabs de días
+        function renderTabs() {
+            const tabsContainer = document.getElementById('dayTabs');
+            tabsContainer.innerHTML = '';
+            
+            Object.keys(dayNames).forEach(day => {
+                const tab = document.createElement('div');
+                tab.className = `day-tab ${day === currentDay ? 'active' : ''}`;
+                tab.textContent = dayNames[day];
+                tab.onclick = () => switchDay(day);
+                tabsContainer.appendChild(tab);
+            });
+        }
+
+        // Cambiar día activo
+        function switchDay(day) {
+            currentDay = day;
+            renderTabs();
+            renderCurrentDay();
+            updateProgress();
+        }
+
+        // Renderizar día actual
+        function renderCurrentDay() {
+            const container = document.getElementById('dayContent');
+            container.innerHTML = '';
+            
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'day-header';
+            dayHeader.textContent = dayNames[currentDay];
+            container.appendChild(dayHeader);
+
+            if (scheduleData[currentDay]) {
+                scheduleData[currentDay].forEach((item, index) => {
+                    const timeSlot = document.createElement('div');
+                    timeSlot.className = `time-slot ${item.completed ? 'completed' : ''}`;
+                    
+                    timeSlot.innerHTML = `
+                        <div class="time">${item.time}</div>
+                        <div class="activity">
+                            <div class="checkbox ${item.completed ? 'checked' : ''}" 
+                                 onclick="toggleComplete('${currentDay}', ${index})"></div>
+                            <div class="activity-content">
+                                <div class="activity-text" onclick="editActivity('${currentDay}', ${index})">${item.activity}</div>
+                                <div class="activity-actions">
+                                    <button class="btn-small btn-edit" onclick="editActivity('${currentDay}', ${index})">✏️</button>
+                                    <button class="btn-small btn-delete" onclick="deleteActivity('${currentDay}', ${index})">🗑️</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    container.appendChild(timeSlot);
+                });
+            }
+        }
+
+        // Alternar completado
+        async function toggleComplete(day, index) {
+            scheduleData[day][index].completed = !scheduleData[day][index].completed;
+            await db.saveSchedule(scheduleData);
+            renderCurrentDay();
+            updateProgress();
+            
+            const action = scheduleData[day][index].completed ? 'completada' : 'desmarcada';
+            showToast(`Tarea ${action} ✓`);
+        }
+
+        // Editar actividad
+        function editActivity(day, index) {
+            editingItem = { day, index };
+            const item = scheduleData[day][index];
+            
+            document.getElementById('modalTitle').textContent = 'Editar Actividad';
+            document.getElementById('daySelect').value = day;
+            document.getElementById('timeInput').value = item.time;
+            document.getElementById('activityInput').value = item.activity;
+            
+            document.getElementById('activityModal').style.display = 'block';
+        }
+
+        // Eliminar actividad
+        async function deleteActivity(day, index) {
+            if (confirm('¿Estás seguro de que deseas eliminar esta actividad?')) {
+                scheduleData[day].splice(index, 1);
+                await db.saveSchedule(scheduleData);
+                renderCurrentDay();
+                updateProgress();
+                showToast('Actividad eliminada');
+            }
+        }
+
+        // Mostrar modal para agregar
+        function showAddModal() {
+            editingItem = null;
+            document.getElementById('modalTitle').textContent = 'Agregar Nueva Actividad';
+            document.getElementById('activityForm').reset();
+            document.getElementById('daySelect').value = currentDay;
+            document.getElementById('activityModal').style.display = 'block';
+        }
+
+        // Cerrar modal
+        function closeModal() {
+            document.getElementById('activityModal').style.display = 'none';
+            editingItem = null;
+        }
+
+        // Manejar formulario
+        document.getElementById('activityForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const day = document.getElementById('daySelect').value;
+            const time = document.getElementById('timeInput').value;
+            const activity = document.getElementById('activityInput').value;
+            
+            const newItem = { time, activity, completed: false };
+            
+            if (editingItem) {
+                scheduleData[editingItem.day][editingItem.index] = newItem;
+                showToast('Actividad actualizada');
+            } else {
+                scheduleData[day].push(newItem);
+                scheduleData[day].sort((a, b) => a.time.localeCompare(b.time));
+                showToast('Actividad agregada');
+            }
+            
+            await db.saveSchedule(scheduleData);
+            
+            if (day === currentDay) {
+                renderCurrentDay();
+            }
+            updateProgress();
+            closeModal();
+        });
+
+        // Reiniciar día
+        async function resetDay() {
+            if (confirm('¿Deseas marcar todas las tareas del día actual como no completadas?')) {
+                scheduleData[currentDay].forEach(item => {
+                    item.completed = false;
+                });
+                await db.saveSchedule(scheduleData);
+                renderCurrentDay();
+                updateProgress();
+                showToast('Día reiniciado');
+            }
+        }
+
+        // Actualizar progreso
+        function updateProgress() {
+            let totalTasks = 0;
+            let completedTasks = 0;
+            
+            if (scheduleData[currentDay]) {
+                scheduleData[currentDay].forEach(item => {
+                    totalTasks++;
+                    if (item.completed) completedTasks++;
+                });
+            }
+            
+            const percentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = `${completedTasks}/${totalTasks} (${percentage}%)`;
+        }
+
+        // Exportar datos
+        function exportData() {
+            const dataStr = JSON.stringify(scheduleData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `horario_vacaciones_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            showToast('Datos exportados 💾');
+        }
+
+        // Importar datos
+        function importData() {
+            document.getElementById('fileInput').click();
+        }
+
+        document.getElementById('fileInput').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (file && file.type === 'application/json') {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        scheduleData = importedData;
+                        await db.saveSchedule(scheduleData);
+                        renderCurrentDay();
+                        updateProgress();
+                        showToast('Datos importados correctamente ✅');
+                    } catch (error) {
+                        showToast('Error al importar archivo ❌');
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                showToast('Por favor selecciona un archivo JSON válido');
+            }
+        });
+
+        // Mostrar notificación toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('activityModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Prevenir zoom en iOS al hacer doble tap
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // Inicializar cuando se carga la página
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
